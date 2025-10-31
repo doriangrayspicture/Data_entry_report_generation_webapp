@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Report Page</h2>
+
+<form id="reportForm" method="POST" class="p-4 mb-4 bg-secondary rounded-3 shadow-lg">
+    <h4 class="mb-4 text-primary">Report Filtering Options</h4>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label text-light">Report Name</label>
+                <select class="form-select" id="reportType" name="report" required>
+                    <option value="" disabled selected>Select option</option>
+                    <option>Feeder Interruption</option>
+                    <option>Power Generation</option>
+                    <option>Source Outage</option>
+                    <option>Prepaid Billing</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label text-light">Region</label>
+                <select class="form-select" id="regionSelect" name="region">
+                    <option value="" disabled selected>Select option</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label text-light">From Date</label>
+                <input type="datetime-local" class="form-control" name="from_date">
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label text-light">To Date</label>
+                <input type="datetime-local" class="form-control" name="to_date">
+            </div>
+        </div>
+    </div>
+
+    <div class="d-grid gap-2 mt-4">
+        <button class="btn btn-primary btn-lg" type="submit">Generate Report</button>
+    </div>
+</form>
+
+<!-- Results Section -->
+<div id="reportSection" class="mt-4 d-none">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h4>Report Data</h4>
+        <button id="downloadBtn" class="btn btn-success">⬇️ Download Excel</button>
+    </div>
+
+    <div style="max-height: 500px; overflow-y: auto; border: 1px solid #ccc;">
+        <table class="table table-striped table-hover" id="reportTable">
+            <thead class="table-dark">
+                <tr id="tableHeader"></tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const reportSelect = document.querySelector("select[name='report']");
+    const regionSelect = document.getElementById("regionSelect");
+    const reportForm = document.getElementById("reportForm");
+    const reportSection = document.getElementById("reportSection");
+    const tableHeader = document.getElementById("tableHeader");
+    const tableBody = document.getElementById("tableBody");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    // 🟦 Static region mapping by report type
+    const reportRegions = {
+        "Feeder Interruption": ["DPS", "SPS", "LRS"],
+        "Source Outage": ["LRS", "DPS"],
+        "Power Generation": [],
+        "Prepaid Billing": []
+    };
+
+    // 🟩 When report type changes, load region options accordingly
+    reportSelect.addEventListener("change", () => {
+        const report = reportSelect.value;
+        const regions = reportRegions[report] || [];
+
+        regionSelect.innerHTML = "";
+
+        if (regions.length === 0) {
+            regionSelect.disabled = true;
+            const opt = document.createElement("option");
+            opt.textContent = "N/A for this report";
+            regionSelect.appendChild(opt);
+        } else {
+            regionSelect.disabled = false;
+            const defaultOpt = document.createElement("option");
+            defaultOpt.value = "";
+            defaultOpt.textContent = "All Regions";
+            regionSelect.appendChild(defaultOpt);
+
+            regions.forEach(r => {
+                const opt = document.createElement("option");
+                opt.value = r;
+                opt.textContent = r;
+                regionSelect.appendChild(opt);
+            });
+        }
+    });
+
+    // 🟦 Generate Report
+    reportForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const formData = new FormData(reportForm);
+        const res = await fetch(`/generate_report`, { method: "POST", body: formData });
+        const data = await res.json();
+
+        tableHeader.innerHTML = "";
+        tableBody.innerHTML = "";
+        reportSection.classList.remove("d-none");
+
+        // 🟨 Create headers
+        data.columns.forEach(col => {
+            const th = document.createElement("th");
+            th.textContent = col;
+            tableHeader.appendChild(th);
+        });
+
+        // 🟨 Admin-only "Actions" column
+        if (data.role.toLowerCase() === "a") {
+            const th = document.createElement("th");
+            th.textContent = "Actions";
+            tableHeader.appendChild(th);
+        }
+
+        // 🟥 Fields that should NOT be editable
+        const uneditableCols = [
+            "row_id", 
+            "outage_min", 
+            "duration_interruption_min", 
+            "interruption_date", 
+            "created_by", 
+            "created"
+        ];
+
+        // 🟩 Populate rows
+        data.rows.forEach(row => {
+            const tr = document.createElement("tr");
+
+            // Data cells
+            data.columns.forEach(col => {
+                const td = document.createElement("td");
+                td.textContent = row[col] ?? "";
+                td.dataset.col = col;
+                tr.appendChild(td);
+            });
+
+            // Admin actions
+            if (data.role.toLowerCase() === "a") {
+                const tdActions = document.createElement("td");
+                tdActions.innerHTML = `
+                    <button class="btn btn-warning btn-sm edit-btn">Edit</button>
+                    <button class="btn btn-danger btn-sm delete-btn">Delete</button>
+                `;
+                tr.appendChild(tdActions);
+
+                // 🟥 Delete handler
+                tdActions.querySelector(".delete-btn").addEventListener("click", async () => {
+                    if (confirm("Are you sure you want to delete this row?")) {
+                        await fetch("/delete_row", {
+                            method: "POST",
+                            headers: {"Content-Type": "application/json"},
+                            body: JSON.stringify({ table: data.table, row_id: row.row_id })
+                        });
+                        tr.remove();
+                    }
+                });
+
+                // 🟩 Edit handler
+                tdActions.querySelector(".edit-btn").addEventListener("click", () => {
+                    const editBtn = tdActions.querySelector(".edit-btn");
+
+                    if (editBtn.textContent === "Edit") {
+                        // Enter edit mode
+                        tr.querySelectorAll("td[data-col]").forEach(td => {
+                            const col = td.dataset.col;
+                            if (uneditableCols.includes(col)) return; // skip uneditable
+
+                            const input = document.createElement("input");
+                            input.value = td.textContent;
+                            input.classList.add("form-control", "form-control-sm");
+                            td.innerHTML = "";
+                            td.appendChild(input);
+                        });
+                        editBtn.textContent = "Save";
+                    } else {
+                        // Save mode
+                        if (confirm("Are you sure you want to save changes?")) {
+                            const updates = {};
+                            tr.querySelectorAll("td[data-col]").forEach(td => {
+                                const col = td.dataset.col;
+                                if (uneditableCols.includes(col)) return;
+                                const input = td.querySelector("input");
+                                if (input) updates[col] = input.value;
+                            });
+
+                            fetch("/update_row", {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ 
+                                    table: data.table, 
+                                    row_id: row.row_id, 
+                                    updates 
+                                })
+                            })
+                            .then(res => res.json())
+                            .then(result => {
+                                if (result.status === "success") {
+                                    alert("✅ Row updated successfully.");
+                                    // Revert to text
+                                    tr.querySelectorAll("td[data-col]").forEach(td => {
+                                        const input = td.querySelector("input");
+                                        if (input) td.textContent = input.value;
+                                    });
+                                    editBtn.textContent = "Edit";
+                                } else {
+                                    alert("❌ Update failed: " + result.message);
+                                }
+                            })
+                            .catch(err => alert("Error updating: " + err));
+                        }
+                    }
+                });
+            }
+
+            tableBody.appendChild(tr);
+        });
+    });
+
+    // 🟨 Download button
+    downloadBtn.addEventListener("click", () => {
+        const formData = new FormData(reportForm);
+        const params = new URLSearchParams(formData).toString();
+        window.location.href = `/download_report?${params}`;
+    });
+});
+</script>
+
+
+{% endblock %}

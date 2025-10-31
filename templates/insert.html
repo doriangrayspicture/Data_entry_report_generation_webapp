@@ -1,0 +1,699 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-4">Data Entry</h2>
+
+<!-- Bootstrap Tabs -->
+<ul class="nav nav-tabs" id="dataEntryTabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active" id="feeder-tab" data-bs-toggle="tab" data-bs-target="#feeder" type="button" role="tab">Feeder Interruption</button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="generation-tab" data-bs-toggle="tab" data-bs-target="#generation" type="button" role="tab">Power Generation</button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="outage-tab" data-bs-toggle="tab" data-bs-target="#outage" type="button" role="tab">Source Outage</button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="billing-tab" data-bs-toggle="tab" data-bs-target="#billing" type="button" role="tab">Prepaid Billing</button>
+  </li>
+</ul>
+
+<div class="tab-content mt-3" id="dataEntryTabsContent">
+
+  <!--  Feeder Interruption -->
+  <!-- Feeder Interruption Form (Two-Column Layout) -->
+  <div class="tab-pane fade show active" id="feeder" role="tabpanel">
+    <form id="feederForm" method="POST" action="/insert_feeder" class="mt-3" onsubmit="return validateTimestamps('feederForm')">
+      <h5 class="mb-3">Feeder Interruption</h5>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Circle Name</label>
+          <select class="form-select" name="circle_name" id="circleSelect" required>
+            <option value="" disabled selected>Select option</option>
+            <option>DPS</option>
+            <option>LRS</option>
+            <option>SPS</option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Intake Point</label>
+          <select class="form-select" name="intake_point" required>
+            <option value="" disabled selected>Select option</option>
+            <option>GRS</option>
+            <option>Jk Nagar 220kV</option>
+            <option>LRS</option>
+            <option>SRS</option>
+            <option>FDR S/Stn</option>
+            <option>Mangalpur S/Stn</option>
+            <option>BKRS</option>
+            <option>BSIDL</option>
+            <option>DRS</option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Feeder Name</label>
+          <select class="form-select" name="feeder_name" id="feederSelect" required>
+            <option value="" disabled selected>Select Feeder</option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Start Timestamp</label>
+          <input type="datetime-local" class="form-control" name="start_time" required>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">End Timestamp</label>
+          <input type="datetime-local" class="form-control" name="end_time" required>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Outage (kW)</label>
+          <input type="number" class="form-control" name="outage_kw" min="0" step="0.01" placeholder="e.g., 450.50" required>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Outage (kW) Restoration</label>
+          <input type="number" class="form-control" name="outage_restoration" min="0" step="0.01" placeholder="e.g., 450.50" required>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Affected Consumer Count</label>
+          <input type="number" class="form-control" name="affected_count" min="0" placeholder="e.g., 10" required>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Total Consumer Count</label>
+          <input type="number" class="form-control" name="total_count" min="0" placeholder="e.g., 10" required>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Interruption Category</label>
+          <select class="form-select" id="int_catg" name="category" required>
+            <option value="" disabled selected>Select Category</option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Interruption Reason</label>
+          <select class="form-select" id="int_code" name="reason" required>
+            <option value="" disabled selected>Select Reason</option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Subreason</label>
+          <select class="form-select" id="sub_reason" name="subreason" required>
+            <option value="" disabled selected>Select Subreason</option>
+          </select>
+        </div>
+
+        <div class="col-md-12">
+          <label class="form-label">Remarks</label>
+          <textarea class="form-control" name="remarks" rows="3" placeholder="Enter remarks (optional)..."></textarea>
+        </div>
+      </div>
+
+      <div id="feederAlert" class="alert alert-danger d-none mt-3" role="alert"></div>
+
+      <div class="text-center mt-3">
+        <button type="submit" class="btn btn-primary px-4 me-2">Submit</button>
+        <button type="button" class="btn btn-secondary px-4" onclick="resetForm('feederForm')">Reset</button>
+      </div>
+    </form>
+  </div>
+
+  <!--  Power Generation -->
+  <div class="tab-pane fade" id="generation" role="tabpanel">
+    <form id="generationForm" method="POST" action="/insert_generation" class="mt-3">
+      <h5 class="mb-3">Power Generation</h5>
+
+      <div class="mb-3">
+        <label class="form-label">Generation Date</label>
+        <input type="datetime-local" class="form-control" name="generation_date" required>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Generation (kWH)</label>
+        <input type="number" class="form-control" name="generation_kwh" min="0" step="0.01" placeholder="e.g., 450.50"required>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Auxiliary (kWH)</label>
+        <input type="number" class="form-control" name="auxiliary" min="0" step="0.01" placeholder="e.g., 450.50" required>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Coal Consumption (tons)</label>
+        <input type="number" class="form-control" name="coal_consumption" min="0" step="0.01" placeholder="e.g., 450.50" required>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Heat Rate</label>
+        <input type="number" class="form-control" name="heat_rate" min="0" step="0.01" placeholder="e.g., 450.50" required>
+      </div>
+
+      <div class="text-center">
+        <button type="submit" class="btn btn-primary px-4 me-2">Submit</button>
+        <button type="button" class="btn btn-secondary px-4" onclick="resetForm('generationForm')">Reset</button>
+      </div>
+    </form>
+  </div>
+
+  <!--  Source Outage -->
+  <div class="tab-pane fade" id="outage" role="tabpanel">
+    <form id="outageForm" method="POST" action="/insert_outage" class="mt-3" onsubmit="return validateTimestamps('outageForm')">
+      <h5 class="mb-3">Source Outage</h5>
+
+      <div class="mb-3">
+        <label class="form-label">Circle Name</label>
+        <select class="form-select" name="circle_name" required>
+          <option value="" disabled selected>Select option</option>
+          <option>DPS</option>
+          <option>LRS</option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Intake Point</label>
+        <select class="form-select" name="intake_point" required>
+          <option value="" disabled selected>Select option</option>
+          <option>DRS</option>
+          <option>BKRS</option>
+          <option>LRS</option>
+          <option>Feeder Road</option>
+          <option>Mangalpur S/Stn</option>
+          <option>BSIDL</option>
+          <option>SRS</option>
+          <option>GRS</option>
+          <option>JK Nagar 220 kV</option>
+          <option>JKRS</option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Utility Name</label>
+        <select class="form-select" name="utility_name" required>
+          <option value="" disabled selected>Select option</option>
+          <option>JK NAGAR</option>
+          <option>DVC</option>
+          <option>WBSEDCL_PANDAVESWAR</option>
+          <option>WBSEDCL_BSIDL</option>
+          <option>IPCL JKN 220 KV S/S</option>
+          <option>WBSEDCL_SRS</option>
+          <option>WBSEDCL_GRS</option>
+          <option>WBGEDCL</option>
+          
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Failure Type</label>
+        <input type="text" class="form-control" name="failure_type" required>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Source/Bulk</label>
+        <select class="form-select" name="source_bulk" required>
+          <option value="" disabled selected>Select option</option>
+          <option>JK NAGAR</option>
+          <option>DVC</option>
+          <option>WBSEDCL</option>
+          
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Start Timestamp</label>
+        <input type="datetime-local" class="form-control" name="start_time" required>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">End Timestamp</label>
+        <input type="datetime-local" class="form-control" name="end_time" required>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Remarks</label>
+        <input type="text" class="form-control" name="remarks" >
+      </div>
+
+      <div id="outageAlert" class="alert alert-danger d-none" role="alert"></div>
+
+      <div class="text-center">
+        <button type="submit" class="btn btn-primary px-4 me-2">Submit</button>
+        <button type="button" class="btn btn-secondary px-4" onclick="resetForm('outageForm')">Reset</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Prepaid Billing -->
+  <div class="tab-pane fade" id="billing" role="tabpanel">
+    <form id="billingForm" method="POST" action="/insert_billing" class="mt-3">
+      <h5 class="mb-3">Prepaid Billing</h5>
+
+      <div class="mb-3">
+        <label class="form-label">Year</label>
+        <select class="form-select" name="source_bulk" required>
+          <option value="" disabled selected>Select option</option>
+          <option>2020</option>
+          <option>2021</option>
+          <option>2022</option>
+          <option>2023</option>
+          <option>2024</option>
+          <option>2025</option>
+          
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Month</label>
+        <select class="form-select" name="source_bulk" required>
+          <option value="" disabled selected>Select option</option>
+          <option>1</option>
+          <option>2</option>
+          <option>3</option>
+          <option>4</option>
+          <option>5</option>
+          <option>6</option>
+          <option>7</option>
+          <option>8</option>
+          <option>9</option>
+          <option>10</option>
+          <option>11</option>
+          <option>12</option>
+          
+        </select>
+      </div>
+
+      
+
+      <div class="mb-3">
+        <label class="form-label">Billing MU</label>
+        <input type="number" class="form-control" name="billing_mu" min="0" step="0.01" placeholder="0.0" required>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Amount Billed (₹)</label>
+        <input type="number" class="form-control" name="amount_billed" min="0"  step="0.01" placeholder="0.0" required>
+      </div>
+
+      <div class="text-center">
+        <button type="submit" class="btn btn-primary px-4 me-2">Submit</button>
+        <button type="button" class="btn btn-secondary px-4" onclick="resetForm('billingForm')">Reset</button>
+      </div>
+    </form>
+  </div>
+
+</div>
+
+<script>
+  // Data mapping: Category → Reason → Subreason
+  const subjectObject = {
+    "Planned Maintenance": {
+      "NSC": ["New Construction at Consumer premises","New Meter installation & Energization","Source Substation Bay Augmentation","Line Augmentation"],
+      "SCO/ISO": ["Source / Load change over for Load Management", "Jumper operation", "Shutdown request by other Agency","Own requirement to divert network/line", "Line diversion request by other Agency","Source Substation Bay Extension job"],
+      "NM": ["Maintenance of Overhead Line", "Re-jumpering / Repairing of Jumper points", "Isolator Installation / Maintenance","Switchgear Installation / Maintenance","Power Transformer Installation/Maintenance","Distribution Transformer Installation/Maintenance","CT/VT Installation/Replacement","Restringing of Line Conductor","Re-stringing of Earth Conductor","Pole Erection/Painting/Foundation","Craddle Guard Installation/Replacement","Urgent Overhead line Maintenance/Safety Measures (Exigency)","Stay Wire/Stay Set Installation/Repalcement","Pin Insulator/Disc Insulator replacement","HT Cable Jointing","LT Cable Jointing","Tree Trimming","Line Augmentation/Diversion"],
+      "LS": ["DVC/JKN/WBSEDCL Load Restriction", "DVC/JKN/WBSEDCL Source Failure", "Own Load/Demand Management","Own Generation Shortfall","Inclement Weather/Lightning/Natural Calamity"],
+      "CEC": ["Shutdown taken by Consumer", "Load Enhancement / Reduction as requested by Consumer","Consumer Re-Connection/Disconnection"]
+    },
+    "Un-Planned Tripping": {
+      "CEC": ["Fault reflected from Consumer Installation", "Consumer end Fuse call"],
+      "T": ["Transient fault in Network", "Fault reflected from downstream feeder", "Tripping of Feeder Switch","Tripping of Transformer Switch"]
+    },
+    "Un-Planned Breakdown": {
+      "CEC": ["Breakdown of Consumer Installation"],
+      "BD": ["Conductor snapping","Earth wire snapping","Fault in Switchgear","Pin /Post / Disc Insulator Failure","LA Failure","Fault in DT","Fault in CT-PT Set","Fault in CT","Fault in VT","HT Cable Fault","LT Cable Fault","Fault in Feeder Pillar","Substation Bus Fault","Service Line Failure","Failure of Jumper","Terminal Pole Flashover","Single Phasing in Line","Tree/Branches Falling on Line","Entanglement of Conductor with cradle/accessories","Fault due to other Agency Pole/Conductor/Earth wire/Cradle fall on IPCL live conductor","Pole breaking due to mechanical injury by others / Dumpers","Pole breaking due to Ageing","Theft / other Miscreant activities of Conductor or Line Materials"]
+    },
+    "Source Outage": {
+      "JKN": ["JKN Source Failure"],
+      "DVC": ["DVC Source Failure"],
+      "WBSEDCL": ["WBSEDCL Source Failure"]
+    }
+  };
+
+  // 🔹 Mappings for DB codes
+  function intCatg_abbr(x) {
+    switch (x) {
+      case "Planned Maintenance": return "PM";
+      case "Un-Planned Tripping": return "UPT";
+      case "Un-Planned Breakdown": return "UPBD";
+      case "Source Outage": return "SO";
+      default: return x;
+    }
+  }
+
+  function intCode_abbr(y) {
+    switch (y) {
+      case "NSC": return "New Service Connection";
+      case "SCO/ISO": return "Source Change Over/Network Isolation";
+      case "NM": return "Network Maintenance";
+      case "LS": return "Load Shedding";
+      case "CEC": return "Consumer End Cause";
+      case "T": return "Tripping of Feeder (Own Cause)";
+      case "BD": return "Breakdown of Own Network";
+      case "JKN": return "JK Nagar Source Failure";
+      case "DVC": return "DVC Source Failure";
+      case "WBSEDCL": return "WBSEDCL Source Failure";
+      default: return y;
+    }
+  }
+
+  // 🔹 Populate dependent dropdowns
+  window.onload = function() {
+    const intCatg = document.getElementById("int_catg");
+    const intCode = document.getElementById("int_code");
+    const subReason = document.getElementById("sub_reason");
+
+    // Populate category dropdown
+    for (const cat in subjectObject) {
+      const option = new Option(cat, intCatg_abbr(cat));
+      intCatg.add(option);
+    }
+
+    // When category changes → populate reason
+    intCatg.onchange = function() {
+      intCode.length = 1; // reset
+      subReason.length = 1;
+
+      const selectedCatText = this.options[this.selectedIndex].text;
+      const reasons = subjectObject[selectedCatText];
+
+      for (const reasonCode in reasons) {
+        const reasonFull = intCode_abbr(reasonCode);
+        const option = new Option(reasonFull, reasonCode);
+        intCode.add(option);
+      }
+    };
+
+    // When reason changes → populate subreason
+    intCode.onchange = function() {
+      subReason.length = 1;
+
+      const selectedCatText = intCatg.options[intCatg.selectedIndex].text;
+      const selectedReasonCode = this.value;
+      const subList = subjectObject[selectedCatText][selectedReasonCode];
+
+      if (subList) {
+        subList.forEach(sub => {
+          const option = new Option(sub, sub);
+          subReason.add(option);
+        });
+      }
+    };
+  };
+</script>
+
+
+<!-- Feeders grouped by circle-->
+<script>
+  
+  const feederOptions = {
+    "DPS": [
+      "Chandmari (11KV)","East Ring 5 (11 KV)","Scentrum Mall (11 KV)","Kanyapur Industrial (11 KV)","WEST VICTORIA COLLIERY (11 KV)","East Ring - 4 (11 KV)","Seetalpur-3 (11 KV)","Bhaladia  (11 KV)",
+      "Devyani (33 KV)","Sanctoria Colliery (11 KV)","Jhhalbagan (11 KV)","Bhamuria (11 KV)","Saltore (11 KV)","Old Poidih (11 KV)", "Mouthdih Colliery (11 KV)","Jagadish Talkies- BSNL (3.3 KV)",
+      "Anjana Rice mill (11 KV)","Aakriti Commerce (11 KV)","Laxmi oil mill (11 KV)","Senraleigh Link (11 KV)","Irena (11 KV)","Chalbalpur (11 KV)","Kanyapur Industrial (11 KV)","Panchgachia (11 KV)",
+      "Churulia (11 KV)","Incoming Oxygen or S-R Tie  feeder (11 KV)","East Ring -1 (11 KV)","Anand Flour Mill (11 KV)","Carolina (11 KV)","Cable 3 (11 KV)","B G Tie 1 (11 KV)","Ranjit Auto (11 KV)",
+      "Seetalpur 4 (11 KV)","India Refractory (11 KV)","East Ring 2 (11 KV)","Sen Releigh main (11 KV)","DCM (11 KV)","Chinakuri 1 & 2 (11 KV)","Begunia (11 KV)","Kulti (11 KV)","Burradhemo via Luchipur  (11 KV)",
+    ],
+    "LRS": [
+      "B Mill No. 1", "B Mill No. 2", "Coal Board 1","Coal Board 2","Luchipur Aux. Supply",
+      "E. Rail 1","E. Rail 2", "E. Rail 1 & 2", "Madanpur","Jaipuria", "Raniganj Square Feeder",
+      "Luchipur Kajora R/M 1", "Luchipur Kajora R/M 2", "All Feeder at LRS", "All Feeder at Kajora","All Feeder at Siduli", 
+      "All Feeders at Mangalpur", "All Feeder at Haripur S/Stn", "Luchipur-Mangalpur 33 KV", "Jai Balaji Feeder", "Jai Balaji 33 KV Feeder",
+      "Baba Smelter", "Jaisalasar ","Industrial & Govinda","11KV Shristi", "Industrial Feeder", "Industrial 2 Feeder",
+      "1 MVA LT Line &Shyam Agro","Ranmak","33KV Satyam-1","Feeder Road-Mong 33 KV (CKT-1)","Feeder Road-Mong 33 KV (CKT-2)",
+      "Feeder Road-Mong 33 KV (CKT-1 & 2)", "Tr. No.1 at Mangalpur S/Stn","Tr. No.2 at Mangalpur S/Stn", "Kajora Siduli R/M 1",
+      "Kajora Siduli R/M 2","Parasia Tie", "Jaipuria Section", "Pure Seetalpur","Siduli Section","Tr. No. 1 at LRS","Tr. No. 2 at LRS",
+      "Tr. No.3 at LRS", "Haripur Colliery","East Chora", "Haripur 2","Haripur  3","Haripur 2 & 3","Bankola Sidulii East","Bankola Sidulii West",
+      "Bankola Sidulii East & West", "Haripur 33 KV","Tr. No. 1 at Haripur","Tr. No. 2 at Haripur","Tr. No. 1 at Bankola","Tr. No. 2 at Bankola",
+      "Tr. No. 3 at Bankola", "Sonar Casting","Mangalpur LT Line (550Volt)","Feeder Road Mangalpur Circuit-3","Feeder Road Mangalpur Circuit-4",
+      "33KV Jai Salasar Balaji Feeder", "33KV Manbhum Ispat Feeder","11KV ELA-1","11KV ELA-2","11KV Industrial-BAPL", "11KV Transformer-1 BAPL",
+      "11KV Auxillary-BAPL","33KV Satyam-2","33KV BAPL","JKNagar- Feeder Road Ckt 1","JKNagar- Feeder Road Ckt 2","JKNagar- Feeder Road Ckt 3","JKNagar- Feeder Road Ckt 4",
+      "Feeder road-Dhasal R/M","Raniganj Section 1","Raniganj Section 2","Kunustoria tie","Sitaldas ji","Bansra Section","Searsol Point","Searsol Pumping","Srijan Cement","Nimcha Cabin",
+      "11kv Transformer-1","11kv Transformer-2","11kv Transformer-3","All 11kv feeder"        
+    ],
+    "SPS": [
+      "Seebpore- Nigha R/M ", "Seebpore-Ikrah R/M", "JK Nagar- Seebpore Line 1", "JK Nagar- Seebpore Line 2" ,"East Ring North", "West ring North Ckt 1", "West ring North Ckt 2",
+      "West ring South", "Nandi", "Solar", "Asansol Section" ,"Sripur", "Nigha Colliery", "Mithapur 1", "Mithapur 2", "Industrial 1", "Industrial 2", "Industrial 3", "JKNagar-Ikrah R/M",
+      "Shivam Dhatu", "Kenda 1", "Kenda 2", "Topsi rail", "Srigopal Concrete", "Ikrah- Dhasal R/M 1", "Ikrah- Dhasal R/M 2", "Srijan Cement Outgoing", "Jk nagar - Satgram 3","Jk nagar - Satgram 4", "Damra", "Damodarpur Section", "Jamuria Section", "Spintech Tubes", "Gajanand Iron",
+      "KJ Feeder","Dhadka", "Churulia", "Feeder road-Dhasal R/M", "Mangalpur R/M 2", "Mangalpur R/M 1", "Srijan Cement",
+      "Central Satgram", "East Nimcha", "KLS", "Jemrikhas", "NorthBrook"
+    ]
+  };
+
+  // When Circle changes, update feeders
+  document.getElementById("circleSelect").addEventListener("change", function () {
+    const selectedCircle = this.value;
+    const feederSelect = document.getElementById("feederSelect");
+
+    // Clear old options
+    feederSelect.innerHTML = '<option value="" disabled selected>Select Feeder</option>';
+
+    if (selectedCircle && feederOptions[selectedCircle]) {
+      feederOptions[selectedCircle].forEach(feeder => {
+        const option = document.createElement("option");
+        option.value = feeder;
+        option.textContent = feeder;
+        feederSelect.appendChild(option);
+      });
+    }
+  });
+</script>
+
+
+<!-- JS Validation -->
+<script>
+  function resetForm(formId) {
+    document.getElementById(formId).reset();
+    const alertBox = document.querySelector(`#${formId}Alert`);
+    if (alertBox) alertBox.classList.add("d-none");
+  }
+
+  function validateTimestamps(formId) {
+    const form = document.getElementById(formId);
+    const startInput = form.querySelector('input[name="start_time"]');
+    const endInput = form.querySelector('input[name="end_time"]');
+    const alertBox = document.getElementById(formId === 'feederForm' ? 'feederAlert' : 'outageAlert');
+
+    const start = new Date(startInput.value);
+    const end = new Date(endInput.value);
+
+    if (start > end) {
+      alertBox.textContent = "⚠️ Start timestamp cannot be later than End timestamp.";
+      alertBox.classList.remove("d-none");
+      return false; // Prevent form submission
+    }
+    alertBox.classList.add("d-none");
+    return true;
+  }
+</script>
+
+
+<script>
+  //submission of data of feeder form
+document.getElementById("feederForm").addEventListener("submit", async function(e) {
+  e.preventDefault();  // prevent normal form submission
+
+  const form = this;
+  const formData = new FormData(form);
+
+  try {
+    const response = await fetch("/insert_feeder", {
+      method: "POST",
+      body: formData
+    });
+
+    const data = await response.json();
+
+    if (data.status === "success") {
+      alert("✅ " + data.message);
+      form.reset(); // clear the form after success
+    } else {
+      alert("⚠️ " + (data.message || "Something went wrong"));
+    }
+  } catch (err) {
+    alert("❌ Server error: " + err.message);
+  }
+});
+
+
+
+//block submit button if fields are not filled or start time greater than end time
+document.addEventListener("DOMContentLoaded", function() {
+  const feederForm = document.getElementById("feederForm");
+  const submitBtn = feederForm.querySelector('button[type="submit"]');
+  const startInput = feederForm.querySelector('input[name="start_time"]');
+  const endInput = feederForm.querySelector('input[name="end_time"]');
+  const requiredFields = feederForm.querySelectorAll("[required]");
+  const alertBox = document.getElementById("feederAlert");
+
+  function validateForm() {
+    let allFilled = true;
+    requiredFields.forEach(field => {
+      if (!field.value.trim()) allFilled = false;
+    });
+
+    const start = new Date(startInput.value);
+    const end = new Date(endInput.value);
+
+    if (startInput.value && endInput.value && start > end) {
+      alertBox.textContent = "⚠️ Start timestamp cannot be later than End timestamp.";
+      alertBox.classList.remove("d-none");
+      submitBtn.disabled = true;
+      return;
+    } else {
+      alertBox.classList.add("d-none");
+    }
+
+    // disable button if any required field missing
+    submitBtn.disabled = !allFilled;
+  }
+
+  // Listen to all inputs
+  requiredFields.forEach(field => field.addEventListener("input", validateForm));
+  startInput.addEventListener("change", validateForm);
+  endInput.addEventListener("change", validateForm);
+
+  // Initial state check
+  validateForm();
+});
+</script>
+
+<script>
+  //power generation
+// insert.html: Power Generation AJAX Handler
+document.getElementById("generationForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+  const form = this;
+  const formData = new FormData(form);
+
+  try {
+    const response = await fetch("/insert_generation", {
+      method: "POST",
+      body: formData
+    });
+    const data = await response.json();
+    
+    // Check if the response was successful
+    if (data.status === "success") {
+      alert("✅ " + data.message);
+      form.reset();
+    } else {
+      alert("⚠️ Error: " + (data.message || "Something went wrong on the server."));
+    }
+  } catch (err) {
+    alert("❌ Network/Fetch error: " + err.message);
+  }
+});
+
+</script>
+
+<script>
+// source outage - AJAX Handler
+document.getElementById("outageForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+  
+  // FIX: Run client-side validation first before submitting (optional, but good practice)
+  if (!validateTimestamps('outageForm')) {
+      return; 
+  }
+  
+  const form = this;
+  const formData = new FormData(form);
+
+  try {
+    const response = await fetch("/insert_outage", {
+      method: "POST",
+      body: formData
+    });
+    const data = await response.json();
+    
+    // Check if the response was successful
+    if (data.status === "success") {
+      alert("✅ " + data.message);
+      form.reset(); 
+    } else {
+      // Handles errors returned by Flask's jsonify({"status": "error", "message": "..."})
+      alert("⚠️ Error: " + (data.message || "Something went wrong on the server."));
+    }
+  } catch (err) {
+    alert("❌ Network/Fetch error: Failed to connect to server.");
+  }
+});
+document.addEventListener("DOMContentLoaded", function() {
+    const outageForm = document.getElementById("outageForm"); // your Source Outage form ID
+    const submitBtn = outageForm.querySelector('button[type="submit"]');
+    // FIX: Target the correct input names
+    const startInput = outageForm.querySelector('input[name="start_time"]');
+    const endInput = outageForm.querySelector('input[name="end_time"]');
+    const requiredFields = outageForm.querySelectorAll("[required]");
+    const alertBox = document.getElementById("outageAlert"); 
+    
+    function validateOutageForm() {
+        let allFilled = true;
+        requiredFields.forEach(field => {
+            if (!field.value.trim()) allFilled = false;
+        });
+
+        const start = new Date(startInput.value);
+        const end = new Date(endInput.value);
+
+        // Check if both dates are present and Start > End
+        if (startInput.value && endInput.value && start > end) {
+            alertBox.textContent = "⚠️ Start timestamp cannot be later than End timestamp.";
+            alertBox.classList.remove("d-none");
+            submitBtn.disabled = true;
+        } else if (!allFilled) {
+            alertBox.classList.add("d-none");
+            submitBtn.disabled = true; // Disable if fields are missing
+        } else {
+            alertBox.classList.add("d-none");
+            submitBtn.disabled = false; // Enable if valid and filled
+        }
+    }
+
+    // FIX: Add listeners correctly
+    requiredFields.forEach(field => field.addEventListener("input", validateOutageForm));
+    startInput.addEventListener("change", validateOutageForm);
+    endInput.addEventListener("change", validateOutageForm);
+
+    // Initial state check
+    validateOutageForm();
+});
+
+  
+</script>
+
+
+<script>
+// prepaid billing - AJAX Handler
+document.getElementById("billingForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+  const form = this;
+  const formData = new FormData(form);
+
+  try {
+    const response = await fetch("/insert_billing", {
+      method: "POST",
+      body: formData
+    });
+    const data = await response.json();
+    
+    // Check if the response was successful
+    if (data.status === "success") {
+      alert("✅ " + data.message);
+      form.reset(); 
+    } else {
+      // Handles errors returned by Flask's jsonify({"status": "error", "message": "..."})
+      alert("⚠️ Error: " + (data.message || "Something went wrong on the server."));
+    }
+  } catch (err) {
+    alert("❌ Network/Fetch error: Failed to connect to server.");
+  }
+});
+</script>
+{% endblock %}
